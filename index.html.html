@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}</style></head><body>
+<title>Kelime Arenası</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Nunito+Sans:wght@400;700&display=swap">
+<style>
+/* tek sütun: liste seç, mod seç, oyna */
+:root{--bg:#f3f5fa;--card:#fff;--fg:#1c2739;--mut:#5b6780;--line:#d5dbe8;--acc:#d81e68;--on:#fff;--ok:#12795a;--okbg:#dcf3ea;--no:#b3261e;--nobg:#fbe3e1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a29;--card:#1c2739;--fg:#eef1f8;--mut:#a3aec5;--line:#344159;--acc:#ff5c98;--on:#1a0710;--ok:#5fd3a8;--okbg:#14392e;--no:#ff938a;--nobg:#45201f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a29;--card:#1c2739;--fg:#eef1f8;--mut:#a3aec5;--line:#344159;--acc:#ff5c98;--on:#1a0710;--ok:#5fd3a8;--okbg:#14392e;--no:#ff938a;--nobg:#45201f;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 "Nunito Sans",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+main{max-width:620px;margin:auto;display:flex;flex-direction:column;gap:16px}
+h1,.big{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:2rem}.big{font-size:1.7rem;overflow-wrap:anywhere}
+p{margin:0}.mut{color:var(--mut);font-size:.9rem}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,input{font:inherit;color:var(--fg);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 14px}
+button{cursor:pointer;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed="true"],.go{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid button{min-height:62px;overflow-wrap:anywhere}
+button.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+button.no{background:var(--nobg);border-color:var(--no);color:var(--no)}
+button.sel{border-color:var(--acc)}
+button.done{visibility:hidden}
+#stage{display:flex;flex-direction:column;gap:12px;border-top:2px solid var(--line);padding-top:16px}
+.stat{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums;color:var(--mut)}
+.card{min-height:180px;width:100%}
+.box{display:flex;flex-direction:column;gap:12px}
+.sent{font-size:1.25rem;font-weight:700}
+input{width:100%;box-sizing:border-box}
+</style>
+<main>
+<h1>Kelime Arenası</h1>
+<div><p class="mut">1. Kelime listesi</p><div class="row" id="sets"></div></div>
+<div><p class="mut">2. Oyun modu</p><div class="row" id="modes"></div></div>
+<section id="stage" aria-live="polite"></section>
+</main>
+<script>
+const W=[{"e": "colleague", "t": "iş arkadaşı", "g": "s", "p": "n", "c": "I work in the same office as Sara. She is my ___."}, {"e": "manager", "t": "müdür, yönetici", "g": "s", "p": "n", "c": "My ___ is my boss. She decides what our team does at work."}, {"e": "teammate", "t": "takım arkadaşı", "g": "s", "p": "n", "c": "I passed the ball to my ___, and he scored a goal."}, {"e": "partner", "t": "eş, hayat arkadaşı", "g": "s", "p": "n", "c": "Tom isn't married, but he has lived with his ___, Anna, for years."}, {"e": "close friend", "t": "yakın arkadaş", "g": "s", "p": "n", "c": "Ece is a ___ of mine. I tell her all my secrets."}, {"e": "grandparents", "t": "büyükanne ve büyükbaba", "g": "s", "p": "n", "c": "My ___ are my mum's and dad's parents."}, {"e": "get on well with", "t": "(biriyle) iyi geçinmek", "g": "sd", "k": "iyi", "p": "v", "c": "I ___ my brother. We almost never argue."}, {"e": "be friendly with", "t": "(biriyle) arası iyi, samimi olmak", "g": "s", "k": "iyi", "p": "v", "c": "It's nice to ___ your neighbours and say hello to them."}, {"e": "look up to", "t": "saygı duymak, örnek almak", "g": "s", "p": "v", "c": "I ___ my dad because I really respect him."}, {"e": "stay in touch with", "t": "iletişimi sürdürmek", "g": "s", "p": "v", "c": "I send messages to ___ my old school friends who live abroad."}, {"e": "take after", "t": "(aileden birine) benzemek, çekmek", "g": "sd", "p": "v", "c": "People say I ___ my mother because we look and act the same."}, {"e": "bossy", "t": "emretmeyi seven", "g": "sd", "p": "a", "c": "My sister is so ___. She is always telling me what to do."}, {"e": "crazy", "t": "çılgın", "g": "s", "p": "a", "c": "You want to swim in the sea in January? That's ___!"}, {"e": "easy-going", "t": "rahat, uyumlu", "g": "sd", "p": "a", "c": "Mert is very ___. He is relaxed and doesn't worry about small problems."}, {"e": "funny", "t": "komik", "g": "s", "p": "a", "c": "He is so ___ that he always makes us laugh."}, {"e": "generous", "t": "cömert", "g": "s", "p": "a", "c": "She is very ___. She often buys presents and pays for our meals."}, {"e": "helpful", "t": "yardımsever", "g": "s", "p": "a", "c": "The woman at the desk was very ___. She showed me how to fill in the form."}, {"e": "kind", "t": "nazik, iyi kalpli", "g": "s", "p": "a", "c": "It was very ___ of you to visit me when I was ill."}, {"e": "noisy", "t": "gürültücü", "g": "s", "p": "a", "c": "I can't study here because the children are too ___."}, {"e": "patient", "t": "sabırlı", "g": "sa", "p": "a", "c": "A teacher must be ___ and wait calmly while students learn."}, {"e": "polite", "t": "kibar", "g": "s", "p": "a", "c": "It is ___ to say \"please\" and \"thank you\"."}, {"e": "reliable", "t": "güvenilir", "g": "s", "p": "a", "c": "He is very ___. If he promises to do something, he always does it."}, {"e": "rude", "t": "kaba", "g": "s", "p": "a", "c": "It's ___ to shout at people and never say sorry."}, {"e": "serious", "t": "ciddi", "g": "s", "p": "a", "c": "He looked very ___. He wasn't smiling or joking at all."}, {"e": "tidy", "t": "düzenli, tertipli", "g": "s", "p": "a", "c": "Her room is always ___. Everything is in the right place."}, {"e": "cheerful", "t": "neşeli", "g": "s", "p": "a", "c": "She is always ___: she smiles and sings all day."}, {"e": "hard-working", "t": "çalışkan", "g": "s", "p": "a", "c": "Ali is very ___. He studies for many hours every day."}, {"e": "musician", "t": "müzisyen", "g": "s", "p": "n", "c": "My uncle is a ___. He plays the guitar in a band."}, {"e": "mechanic", "t": "tamirci", "g": "s", "p": "n", "c": "My car has broken down, so I need a ___."}, {"e": "shop assistant", "t": "satış elemanı, tezgâhtar", "g": "s", "p": "n", "c": "Ask the ___ if they have this T-shirt in a smaller size."}, {"e": "financial consultant", "t": "finans danışmanı", "g": "s", "p": "n", "c": "A ___ gave us advice about how to save our money."}, {"e": "plumber", "t": "tesisatçı", "g": "sd", "p": "n", "c": "Water is coming out of the pipe. Call a ___!"}, {"e": "chef", "t": "aşçıbaşı", "g": "s", "p": "n", "c": "The ___ at this restaurant cooks amazing food."}, {"e": "gardener", "t": "bahçıvan", "g": "s", "p": "n", "c": "The ___ cuts the grass and looks after the flowers."}, {"e": "journalist", "t": "gazeteci", "g": "s", "p": "n", "c": "She is a ___. She writes news stories for a newspaper."}, {"e": "part-time", "t": "yarı zamanlı", "g": "s", "p": "a", "c": "I have a ___ job. I only work two days a week."}, {"e": "full-time", "t": "tam zamanlı", "g": "s", "p": "a", "c": "He has a ___ job: 40 hours a week."}, {"e": "career", "t": "kariyer", "g": "s", "p": "n", "c": "She wants to have a long and successful ___ in medicine."}, {"e": "wages", "t": "(saatlik, haftalık) ücret", "g": "sd", "p": "n", "c": "The workers get their ___ every Friday."}, {"e": "run (a business)", "t": "(işletme) yönetmek", "g": "s", "p": "v", "c": "My parents ___: they own a small café and manage it."}, {"e": "responsible for", "t": "-den sorumlu", "g": "s", "p": "x", "c": "In my job, I am ___ training new staff."}, {"e": "out of work", "t": "işsiz", "g": "sd", "p": "x", "c": "He lost his job and has been ___ since May."}, {"e": "profession", "t": "meslek", "g": "s", "p": "n", "c": "Teaching is a ___ that needs a lot of patience."}, {"e": "qualifications", "t": "diploma ve sertifikalar, nitelikler", "g": "sd", "p": "n", "c": "You need the right ___, such as a degree, to get this job."}, {"e": "volunteer", "t": "gönüllü", "g": "s", "p": "n", "c": "She works as a ___ at an animal shelter and doesn't get any money."}, {"e": "bill", "t": "fatura, hesap", "g": "s", "p": "n", "c": "After dinner, we asked the waiter for the ___."}, {"e": "kindness", "t": "nezaket, iyilik", "g": "sd", "p": "n", "c": "Thank you for your ___. You helped me when I really needed it."}, {"e": "income", "t": "gelir", "g": "sd", "p": "n", "c": "Their family has a low ___, so they can't spend much money."}, {"e": "catch on", "t": "popüler olmak, tutmak", "g": "s", "p": "v", "c": "It's a new idea, but I think it will ___ and become popular."}, {"e": "make sure", "t": "emin olmak", "g": "s", "p": "v", "c": "Please ___ that the door is locked before you leave."}, {"e": "stranger", "t": "yabancı (tanımadığın kişi)", "g": "s", "p": "n", "c": "I had never seen him before. He was a complete ___."}, {"e": "election", "t": "seçim", "g": "s", "p": "n", "c": "People will vote in the ___ next month."}, {"e": "Go ahead.", "t": "Buyur, devam et.", "g": "s", "k": "buyur", "p": "x", "c": "\"Can I open the window?\" \"Sure. ___\""}, {"e": "Help yourself.", "t": "Buyur, al lütfen.", "g": "s", "k": "buyur", "p": "x", "c": "\"These cakes look delicious!\" \"___ Take as many as you like.\""}, {"e": "Be my guest.", "t": "Tabii, rica ederim, buyur.", "g": "s", "k": "buyur", "p": "x", "c": "\"May I use your pen?\" \"___\""}, {"e": "I've got to go.", "t": "Gitmem lazım.", "g": "s", "p": "x", "c": "\"___ My bus leaves in five minutes. Bye!\""}, {"e": "by the way", "t": "bu arada", "g": "s", "p": "x", "c": "The film was great. Oh, ___, did you call your mum?"}, {"e": "What about you?", "t": "Peki ya sen?", "g": "s", "p": "x", "c": "\"I love playing tennis. ___\""}, {"e": "once in a while", "t": "ara sıra", "g": "sd", "k": "arasira", "p": "d", "c": "We don't go to the cinema often, only ___."}, {"e": "hardly ever", "t": "neredeyse hiç", "g": "s", "p": "d", "c": "I ___ watch TV, maybe once or twice a year."}, {"e": "occasionally", "t": "bazen, arada bir", "g": "s", "k": "arasira", "p": "d", "c": "I usually walk to school, but I ___ take the bus."}, {"e": "nowadays", "t": "bugünlerde, günümüzde", "g": "s", "p": "d", "c": "In the past people wrote letters, but ___ they send messages."}, {"e": "relatively", "t": "nispeten", "g": "sd", "p": "d", "c": "The exam was ___ easy compared with the last one."}, {"e": "fairly", "t": "oldukça", "g": "sd", "k": "oldukca", "p": "d", "c": "The test was ___ difficult, but not very difficult."}, {"e": "a bit more", "t": "biraz daha", "g": "s", "p": "x", "c": "Could you speak ___ slowly, please? Just a little."}, {"e": "a great deal (of)", "t": "büyük miktarda, bir hayli", "g": "ad", "p": "x", "c": "The project took ___ time and effort."}, {"e": "allow", "t": "izin vermek", "g": "ad", "p": "v", "c": "My parents don't ___ me to stay out after midnight."}, {"e": "approximately", "t": "yaklaşık olarak", "g": "ad", "p": "d", "c": "The trip takes ___ two hours, maybe a few minutes more or less."}, {"e": "at least", "t": "en azından", "g": "ad", "p": "x", "c": "You should sleep ___ seven hours. Less than that is not enough."}, {"e": "attraction", "t": "çekim, ilgi çeken yer", "g": "ad", "p": "n", "c": "The old castle is the city's most popular tourist ___."}, {"e": "boil", "t": "kaynamak, kaynatmak", "g": "ad", "p": "v", "c": "You need to ___ the water before you add the pasta."}, {"e": "contrast", "t": "zıtlık, karşıtlık", "g": "ad", "p": "n", "c": "There is a big ___ between the busy city and the quiet village."}, {"e": "convenient", "t": "uygun, kullanışlı", "g": "ad", "p": "a", "c": "Our flat is very ___ because it is next to the metro."}, {"e": "convince", "t": "ikna etmek", "g": "ad", "p": "v", "c": "I tried to ___ him to come with us, but he still said no."}, {"e": "differ", "t": "farklı olmak", "g": "ad", "p": "v", "c": "The two phones look the same, but their prices ___."}, {"e": "divided", "t": "bölünmüş", "g": "ad", "p": "a", "c": "The class is ___ into four groups."}, {"e": "extremely", "t": "aşırı derecede", "g": "ad", "k": "asiri", "p": "d", "c": "It was ___ cold: minus 30 degrees!"}, {"e": "ingredient", "t": "malzeme, içindekiler", "g": "ad", "p": "n", "c": "Flour is the main ___ in this cake."}, {"e": "majority", "t": "çoğunluk", "g": "ad", "p": "n", "c": "The ___ of students, about 80%, passed the exam."}, {"e": "obvious", "t": "bariz, apaçık", "g": "ad", "p": "a", "c": "It was ___ that she was tired because she couldn't keep her eyes open."}, {"e": "population", "t": "nüfus", "g": "a", "p": "n", "c": "The ___ of Istanbul is more than 15 million."}, {"e": "powerful", "t": "güçlü", "g": "a", "p": "a", "c": "This car has a very ___ engine."}, {"e": "remove", "t": "çıkarmak, kaldırmak", "g": "ad", "p": "v", "c": "Please ___ your shoes before you come in."}, {"e": "require", "t": "gerektirmek", "g": "ad", "p": "v", "c": "Some plants ___ a lot of water to live."}, {"e": "take care of", "t": "bakmak, ilgilenmek", "g": "a", "p": "v", "c": "Can you ___ my cat while I'm on holiday?"}, {"e": "take place", "t": "meydana gelmek, gerçekleşmek", "g": "ad", "p": "v", "c": "The wedding will ___ in June."}, {"e": "take up", "t": "(hobiye vb.) başlamak", "g": "ad", "p": "v", "c": "I want to ___ a new hobby, like painting."}, {"e": "traditional", "t": "geleneksel", "g": "a", "p": "a", "c": "Baklava is a ___ dessert that people have made for centuries."}, {"e": "abundant", "t": "bol", "g": "a", "p": "a", "c": "Fish are ___ in this lake. There are so many of them."}, {"e": "affect", "t": "etkilemek", "g": "a", "p": "v", "c": "Not sleeping enough can ___ your health."}, {"e": "ancient", "t": "antik, çok eski", "g": "a", "p": "a", "c": "We visited an ___ temple built 2,000 years ago."}, {"e": "area", "t": "alan, bölge", "g": "a", "p": "n", "c": "There aren't any shops in this ___ of the city."}, {"e": "assistance", "t": "yardım, destek", "g": "a", "p": "n", "c": "If you need any ___ with your bags, I can help."}, {"e": "contract", "t": "sözleşme", "g": "a", "p": "n", "c": "Read the ___ carefully before you sign it."}, {"e": "customer", "t": "müşteri", "g": "a", "p": "n", "c": "The ___ paid for her shopping and left the store."}, {"e": "fee", "t": "(hizmet) ücreti, harç", "g": "a", "p": "n", "c": "There is a small entrance ___ for the museum."}, {"e": "final", "t": "son, nihai", "g": "a", "p": "a", "c": "This is your ___ chance. There won't be another one."}, {"e": "function", "t": "işlev görmek, çalışmak", "g": "a", "p": "v", "c": "The machine can't ___ without electricity."}, {"e": "highly", "t": "son derece", "g": "a", "k": "asiri", "p": "d", "c": "The film is ___ recommended by many critics."}, {"e": "limited", "t": "sınırlı", "g": "a", "p": "a", "c": "Hurry up! There is only a ___ number of tickets."}, {"e": "location", "t": "konum", "g": "a", "p": "n", "c": "The hotel is in a great ___, right next to the beach."}, {"e": "major", "t": "büyük, başlıca, önemli", "g": "ar", "p": "a", "c": "Air pollution is a ___ problem in big cities."}, {"e": "odd", "t": "tuhaf", "g": "a", "p": "a", "c": "That's ___. My keys were here a minute ago."}, {"e": "peaceful", "t": "huzurlu", "g": "a", "p": "a", "c": "The village is very quiet and ___."}, {"e": "polluted", "t": "kirli, kirletilmiş", "g": "a", "p": "a", "c": "Don't swim in that river. The water is very ___."}, {"e": "provide", "t": "sağlamak", "g": "a", "p": "v", "c": "The hotels ___ free breakfast for their guests."}, {"e": "quality", "t": "kalite", "g": "a", "p": "n", "c": "These shoes are expensive, but their ___ is very good."}, {"e": "recommend", "t": "tavsiye etmek", "g": "a", "p": "v", "c": "Can you ___ a good restaurant near here?"}, {"e": "section", "t": "bölüm", "g": "a", "p": "n", "c": "You can find milk in the dairy ___ of the supermarket."}, {"e": "shade", "t": "gölgelik", "g": "a", "p": "n", "c": "It was very hot, so we sat in the ___ of a tree."}, {"e": "similar", "t": "benzer", "g": "a", "p": "a", "c": "The two sisters look very ___."}, {"e": "supply", "t": "tedarik, arz", "g": "a", "p": "n", "c": "The village has a limited water ___."}, {"e": "chemical", "t": "kimyasal madde", "g": "r", "p": "n", "c": "This dangerous ___ is used in factories."}, {"e": "destroy", "t": "yok etmek, tahrip etmek", "g": "r", "p": "v", "c": "A big fire can ___ a whole forest."}, {"e": "due to", "t": "-den dolayı", "g": "rd", "p": "x", "c": "The match was cancelled ___ the heavy rain."}, {"e": "endangered", "t": "nesli tehlikede olan", "g": "rd", "p": "a", "c": "Pandas need protection. They were an ___ species for many years."}, {"e": "natural", "t": "doğal", "g": "r", "p": "a", "c": "This juice has only ___ ingredients, nothing man-made."}, {"e": "pollute", "t": "kirletmek", "g": "r", "p": "v", "c": "Factories ___ the air with dirty smoke."}, {"e": "protect", "t": "korumak", "g": "r", "p": "v", "c": "We should wear sun cream to ___ our skin."}, {"e": "species", "t": "tür", "g": "rd", "p": "n", "c": "The blue whale is the largest animal ___ in the world."}, {"e": "common", "t": "yaygın", "g": "r", "p": "a", "c": "Colds are very ___ in winter. Lots of people get them."}, {"e": "cruel", "t": "acımasız", "g": "rd", "p": "a", "c": "It is ___ to hurt animals for fun."}, {"e": "disease", "t": "hastalık", "g": "rd", "p": "n", "c": "Malaria is a serious ___ spread by mosquitoes."}, {"e": "fatal", "t": "ölümcül", "g": "r", "p": "a", "c": "The snake's bite can be ___. People may die from it."}, {"e": "native", "t": "(bir yere) özgü, yerli", "g": "rd", "p": "a", "c": "Kangaroos are ___ to Australia."}, {"e": "survive", "t": "hayatta kalmak", "g": "r", "p": "v", "c": "People cannot ___ without water."}, {"e": "extinct", "t": "nesli tükenmiş", "g": "d", "p": "a", "c": "Dinosaurs have been ___ for millions of years."}, {"e": "extinction", "t": "nesli tükenme", "g": "d", "p": "n", "c": "Many animals are in danger of ___ and may disappear forever."}, {"e": "rhino", "t": "gergedan", "g": "d", "p": "n", "c": "A ___ is a very big animal with a horn on its nose."}, {"e": "citizen", "t": "vatandaş", "g": "d", "p": "n", "c": "She was born in Turkey and is a Turkish ___."}, {"e": "threat", "t": "tehdit", "g": "d", "p": "n", "c": "Hunting is a serious ___ to tigers."}, {"e": "squirrel", "t": "sincap", "g": "d", "p": "n", "c": "A ___ ran up the tree with a nut in its mouth."}, {"e": "invasive", "t": "istilacı", "g": "d", "p": "a", "c": "___ plants spread fast in new places and harm the local plants."}, {"e": "evidence", "t": "kanıt", "g": "d", "p": "n", "c": "The police have no ___ that he took the money."}, {"e": "process", "t": "süreç", "g": "d", "p": "n", "c": "Learning a language is a long ___ with many steps."}, {"e": "release", "t": "serbest bırakmak", "g": "d", "p": "v", "c": "They will ___ the bird into the wild when it is healthy."}, {"e": "attach", "t": "eklemek, iliştirmek", "g": "d", "p": "v", "c": "Don't forget to ___ the file to your email."}, {"e": "acquaintance", "t": "tanıdık", "g": "d", "p": "n", "c": "He isn't really my friend, just an ___ I know a little."}, {"e": "stingy", "t": "cimri", "g": "d", "k": "cimri", "p": "a", "c": "He is so ___ that he never wants to spend any money."}, {"e": "mean (adj)", "t": "eli sıkı, pinti", "g": "d", "k": "cimri", "p": "a", "c": "Don't be so ___ with your money. Buy your friend a coffee!"}, {"e": "messy", "t": "dağınık", "g": "d", "p": "a", "c": "His desk is very ___, with papers and cups everywhere."}, {"e": "belong", "t": "ait olmak", "g": "d", "p": "v", "c": "Does this bag ___ to you?"}, {"e": "possession", "t": "sahip olunan şey, eşya", "g": "d", "p": "n", "c": "The old watch was his most valuable ___."}, {"e": "informal", "t": "resmi olmayan", "g": "d", "p": "a", "c": "\"Hiya\" is an ___ way to say hello."}, {"e": "belief", "t": "inanç", "g": "d", "p": "n", "c": "It is my strong ___ that everyone should be treated equally."}, {"e": "affordable", "t": "uygun fiyatlı", "g": "d", "p": "a", "c": "The flats are ___, so even students can rent them."}, {"e": "produce", "t": "üretmek", "g": "d", "p": "v", "c": "These farms ___ milk and cheese."}, {"e": "involved", "t": "dahil olan", "g": "d", "p": "a", "c": "Many students were ___ in organising the festival."}, {"e": "pattern", "t": "desen, kalıp, model", "g": "d", "p": "n", "c": "Her dress has a flower ___ on it."}, {"e": "quite", "t": "oldukça", "g": "d", "k": "oldukca", "p": "d", "c": "The film was ___ good. I liked it."}, {"e": "pretty (adv)", "t": "oldukça", "g": "d", "k": "oldukca", "p": "d", "c": "I'm ___ sure I locked the door."}, {"e": "reasonably", "t": "oldukça", "g": "d", "k": "oldukca", "p": "d", "c": "The hotel was ___ clean, although not perfect."}];
+const NEAR=["colleague,teammate,partner,close friend,acquaintance,stranger","manager,chef,shop assistant,volunteer,customer","kind,helpful,generous,polite,cheerful,funny,easy-going,patient,reliable,hard-working","bossy,rude,cruel,mean (adj),stingy,crazy,odd,serious","messy,noisy,polluted","get on well with,be friendly with,look up to,stay in touch with,take care of","allow,require,provide,recommend,convince","affect,destroy,pollute,protect","remove,release,attach","career,profession","wages,income,fee,bill","relatively,fairly,quite,pretty (adv),reasonably,extremely,highly,approximately","once in a while,occasionally,hardly ever","Go ahead.,Help yourself.,Be my guest.","common,abundant,natural,native,traditional","major,powerful,serious,fatal","obvious,common","peaceful,convenient,affordable","endangered,extinct,invasive,native","area,location,section","disease,threat","destroy,survive","a bit more,at least,a great deal (of)","contrast,pattern","belief,evidence"].map(x=>x.split(","));
+const SETS={x:"Hepsi",s:"Speakout Ünite 1",a:"Writing Ünite 1",r:"Reading Ünite 1",d:"Defter",w:"Yanlışlarım"};
+const MODES={m:"Eşleştirme",q:"Test",b:"Boşluk doldurma",y:"Yazma",k:"Kelime kartları",z:"60 saniye"};
+let set="s",mode="m",wrong=new Set();
+try{wrong=new Set(JSON.parse(localStorage.getItem("wrong")||"[]"))}catch(e){}
+const save=()=>{try{localStorage.setItem("wrong",JSON.stringify([...wrong]))}catch(e){}};
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
+const btn=(text,fn,cls)=>{const b=el("button",text,cls);b.type="button";b.onclick=()=>fn(b);return b};
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const same=(a,b)=>a.t===b.t||(a.k&&a.k===b.k);
+const distinct=(list,n,start=[])=>{const o=[...start];for(const w of list){if(o.length>=n)break;if(!o.some(x=>x===w||same(x,w)))o.push(w)}return o};
+const pool=()=>W.filter(w=>set==="x"||(set==="w"?wrong.has(w.e):w.g.includes(set)));
+const miss=w=>{wrong.add(w.e);save();menu()};
+const hit=w=>{if(set==="w"){wrong.delete(w.e);save();menu()}};
+function menu(){
+ for(const[id,o,cur,pick]of[["sets",SETS,set,k=>set=k],["modes",MODES,mode,k=>mode=k]]){
+  $(id).replaceChildren(...Object.entries(o).map(([k,v])=>{
+   const n=k==="w"?wrong.size:k==="x"?W.length:W.filter(w=>w.g.includes(k)).length;
+   const b=btn(id==="sets"?v+" ("+n+")":v,()=>{pick(k);menu();start()});b.setAttribute("aria-pressed",k===cur);return b}));
+ }
+}
+let run=0;
+function start(){
+ run++;const s=$("stage");s.replaceChildren();
+ const p=pool();
+ if(!p.length){s.append(el("p","Henüz yanlışın yok. Başka bir listeyle oyna; kaçırdıkların burada toplanır."));return}
+ ({m:match,q:round,b:round,y:round,k:cards,z:blitz})[mode](s,p);
+}
+function end(s,msg){s.replaceChildren(el("p",msg,"big"),btn("Yeni tur",start,"go"))}
+function match(s,p){
+ const items=distinct(mix(p),6);let sel=null,left=items.length,errors=0,lock=false;const id=run,t0=Date.now();
+ const stat=el("p",null,"mut"),g=el("div",null,"grid");
+ const up=()=>stat.textContent="İngilizce kelimeyi Türkçesiyle eşleştir. Kalan: "+left+" · Hata: "+errors;
+ const L=mix(items),R=mix(items);
+ L.forEach((_,i)=>[[L[i],"e"],[R[i],"t"]].forEach(([w,side])=>g.append(btn(w[side],b=>{
+  if(lock)return;
+  if(!sel||sel.side===side){sel&&sel.b.classList.remove("sel");sel={w,side,b};b.classList.add("sel");return}
+  const a=sel;sel=null;a.b.classList.remove("sel");
+  if(a.w===w){a.b.classList.add("ok");b.classList.add("ok");lock=true;hit(w);left--;up();
+   setTimeout(()=>{a.b.classList.add("done");b.classList.add("done");lock=false;
+    if(!left&&id===run)end(s,Math.round((Date.now()-t0)/1000)+" saniyede bitirdin, "+errors+" hata.")},350)}
+  else{errors++;miss(a.w);miss(w);up();lock=true;a.b.classList.add("no");b.classList.add("no");
+   setTimeout(()=>{a.b.classList.remove("no");b.classList.remove("no");lock=false},600)}
+ }))));
+ up();s.append(stat,g);
+}
+const norm=x=>x.toLowerCase().replace(/\(.*?\)/g,"").replace(/[’']/g,"'").replace(/[.?!]/g,"").replace(/-/g," ").replace(/\s+/g," ").trim();
+function round(s,p){
+ const qs=mix(p).slice(0,10);let i=0,score=0,streak=0;
+ (function next(){
+  if(i===qs.length)return end(s,qs.length+" soruda "+score+" doğru.");
+  const w=qs[i];s.replaceChildren();
+  const stat=el("div",null,"stat");stat.append(el("span","Soru "+(i+1)+"/"+qs.length),el("span","Doğru: "+score+" · Seri: "+streak));s.append(stat);
+  const fb=el("p");
+  const done=(ok,text)=>{ok?(score++,streak++,hit(w)):(streak=0,miss(w));fb.textContent=text;const n=btn(i===qs.length-1?"Sonucu gör":"Sıradaki",()=>{i++;next()},"go");s.append(n);n.focus()};
+  if(mode==="b"){
+   // şıklar aynı türden; aynı cümleye de uyabilecek yakın anlamlılar elenir
+   const clash=o=>NEAR.some(g=>g.includes(w.e)&&g.includes(o.e));
+   const opts=mix(distinct(mix(W).filter(o=>o.p===w.p&&!clash(o)),4,[w]));
+   const g=el("div",null,"grid");let answered=false;
+   opts.forEach(o=>g.append(btn(o.e,b=>{if(answered)return;answered=true;
+    [...g.children].forEach((c,j)=>{if(opts[j]===w)c.classList.add("ok")});
+    if(o!==w)b.classList.add("no");
+    done(o===w,(o===w?"Doğru! ":"Yanlış. ")+w.e+" = "+w.t)})));
+   s.append(el("p","Boşluğa hangisi gelmeli?","mut"),el("p",w.c,"sent"),g,fb);
+  }else if(mode==="q"){
+   const rev=Math.random()<.5,q=rev?"t":"e",a=rev?"e":"t";
+   const opts=mix(distinct(mix(p).concat(mix(W)),4,[w]));
+   const g=el("div",null,"grid");let answered=false;
+   opts.forEach(o=>{const b=btn(o[a],()=>{if(answered)return;answered=true;
+    [...g.children].forEach((c,j)=>{if(opts[j]===w)c.classList.add("ok")});
+    if(o!==w)b.classList.add("no");
+    done(o===w,o===w?"Doğru!":"Yanlış. Doğrusu: "+w[a])});g.append(b)});
+   s.append(el("p",w[q],"big"),g,fb);
+  }else{
+   const ans=norm(w.e),hint=ans.split(" ").map(x=>x[0]+" _".repeat(x.length-1)).join("   ");
+   const f=el("form"),inp=el("input");inp.id="ans";inp.autocomplete="off";inp.autocapitalize="off";inp.spellcheck=false;inp.placeholder="İngilizcesini yaz";inp.setAttribute("aria-label","İngilizcesini yaz");
+   const send=el("button","Kontrol et","go");send.type="submit";
+   const row=el("div",null,"row");row.append(send);f.append(inp,row);f.style.cssText="display:flex;flex-direction:column;gap:8px";
+   let answered=false;
+   f.onsubmit=e=>{e.preventDefault();if(answered||!inp.value.trim())return;answered=true;send.disabled=inp.disabled=true;
+    const ok=W.some(o=>(o===w||same(o,w))&&norm(o.e)===norm(inp.value));
+    done(ok,ok?"Doğru! "+w.e:"Yanlış. Doğrusu: "+w.e)};
+   s.append(el("p",w.t,"big"),el("p",hint,"mut"),f,fb);inp.focus();
+  }
+ })();
+}
+function cards(s,p){
+ const deck=mix(p),total=deck.length;
+ (function next(){
+  if(!deck.length)return end(s,total+" kartın hepsini bitirdin.");
+  const w=deck[0];let back=false;
+  const card=btn(w.e,b=>{back=!back;b.textContent=back?w.t:w.e},"card big");
+  const act=(text,fn,cls)=>btn(text,()=>{deck.shift();fn();next()},cls);
+  const g=el("div",null,"grid");
+  g.append(act("Tekrar göster",()=>{deck.splice(Math.min(4,deck.length),0,w);miss(w)}),act("Biliyorum",()=>hit(w),"go"));
+  s.replaceChildren(el("p","Kalan kart: "+deck.length+" / "+total+" · Çevirmek için karta dokun.","mut"),card,g);
+ })();
+}
+function blitz(s,p){
+ const id=run,key="best-"+set;
+ const go=()=>{
+  const end_=Date.now()+60000;let score=0,errors=0,queue=[],last=null,over=false;
+  const stat=el("div",null,"stat"),time=el("span"),pts=el("span"),box=el("div",null,"box");
+  stat.append(time,pts);s.replaceChildren(stat,box);
+  const finish=()=>{over=true;let best=0;try{best=+localStorage.getItem(key)||0}catch(e){}
+   const record=score>best;if(record)try{localStorage.setItem(key,score)}catch(e){}
+   end(s,"Süre bitti! "+score+" doğru, "+errors+" yanlış."+(record?" Yeni rekor!":" Rekorun: "+best))};
+  const tick=()=>{if(id!==run||over)return clearInterval(timer);const left=Math.ceil((end_-Date.now())/1000);if(left<=0){clearInterval(timer);return finish()}time.textContent="Süre: "+left+" sn"};
+  const timer=setInterval(tick,200);
+  const next=()=>{
+   if(over||id!==run)return;
+   if(!queue.length){queue=mix(p);if(queue.length>1&&queue[queue.length-1]===last)queue.reverse()}
+   const w=last=queue.pop();pts.textContent="Doğru: "+score;
+   const opts=mix(distinct(mix(p).concat(mix(W)),4,[w]));
+   const g=el("div",null,"grid");let answered=false;
+   opts.forEach(o=>g.append(btn(o.t,b=>{if(answered||over)return;answered=true;
+    const ok=o===w;ok?(score++,hit(w)):(errors++,miss(w),b.classList.add("no"));
+    g.children[opts.indexOf(w)].classList.add("ok");pts.textContent="Doğru: "+score;
+    setTimeout(next,ok?250:900)})));
+   box.replaceChildren(el("p",w.e,"big"),g);
+  };
+  tick();next();
+ };
+ s.append(el("p","60 saniyede olabildiğince çok kelimenin Türkçesini bul. Hazır olunca başla."),btn("Başla",go,"go"));
+}
+menu();start();
+</script>
+
+</body></html>
